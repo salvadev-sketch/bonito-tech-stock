@@ -123,19 +123,19 @@ export default function AttendantView() {
               const product = allProducts.find(p => p.compatibleModels?.some(cm => cm._id === m._id));
               const stock = product ? product.stock : 0;
               return (
-                <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 4px 12px', borderRadius: 8 }}>
-                  <button onClick={() => openModel(m)} style={{ flex: 1, textAlign: 'left', padding: '6px 0', background: 'none', display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 14 }}
+                <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 4px 8px 12px', borderRadius: 8 }}>
+                  <button onClick={() => openModel(m)} style={{ flex: 1, textAlign: 'left', padding: '6px 0', background: 'none', display: 'flex', alignItems: 'baseline', gap: 10, fontSize: 36 }}
                     onMouseDown={e => e.currentTarget.parentElement.style.background = '#eff6ff'}>
                     <span>{m.phoneName}</span>
-                    <span style={{ color: '#9ca3af', fontSize: 12 }}>({m.modelNumber})</span>
+                    <span style={{ color: '#9ca3af', fontSize: 20 }}>({m.modelNumber})</span>
                   </button>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, minWidth: 18, textAlign: 'right', color: stock === 0 ? '#dc2626' : '#1f2937' }}>{stock}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <span style={{ fontSize: 32, fontWeight: 600, minWidth: 30, textAlign: 'right', color: stock === 0 ? '#dc2626' : '#1f2937' }}>{stock}</span>
                     <button
                       onClick={() => quickStockOut(product)}
                       disabled={!product || stock === 0}
                       title="Sell 1"
-                      style={{ width: 26, height: 26, borderRadius: 6, border: '1px solid #e5e7eb', background: '#fff', color: '#dc2626', fontWeight: 700, lineHeight: 1, cursor: (!product || stock === 0) ? 'not-allowed' : 'pointer', opacity: (!product || stock === 0) ? 0.4 : 1 }}
+                      style={{ width: 44, height: 44, fontSize: 24, borderRadius: 8, border: '1px solid #e5e7eb', background: '#fff', color: '#dc2626', fontWeight: 700, lineHeight: 1, cursor: (!product || stock === 0) ? 'not-allowed' : 'pointer', opacity: (!product || stock === 0) ? 0.4 : 1 }}
                     >−</button>
                   </div>
                 </div>
