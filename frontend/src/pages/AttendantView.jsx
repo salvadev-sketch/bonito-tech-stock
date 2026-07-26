@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { useLanguage } from '../contexts/LanguageContext';
 import api from '../utils/api';
 
 const CATEGORY_ICONS = {
@@ -11,6 +12,7 @@ const CATEGORY_ICONS = {
 
 export default function AttendantView() {
   const { user, logout } = useAuth();
+  const { t } = useLanguage();
   const [view, setView] = useState('home'); // home | model-pick | products | stock | history
   const [categories, setCategories] = useState([]);
   const [phoneModels, setPhoneModels] = useState([]);
@@ -57,9 +59,9 @@ export default function AttendantView() {
     try {
       await api.post('/stock/out', { productId: product._id, quantity: 1, reason: 'SALE' });
       setAllProducts(prev => prev.map(p => p._id === product._id ? { ...p, stock: p.stock - 1 } : p));
-      flash(`✅ Sold 1 × ${product.name}`);
+      flash(`✅ ${t('soldMsg', 1, product.name)}`);
     } catch (err) {
-      flash(`❌ ${err.response?.data?.message || 'Stock out failed'}`);
+      flash(`❌ ${err.response?.data?.message || t('stockOutFailed')}`);
     }
   };
 
@@ -67,11 +69,11 @@ export default function AttendantView() {
     if (!saleForm) return;
     try {
       await api.post('/stock/out', { productId: saleForm.product._id, quantity: saleForm.quantity, reason: 'SALE' });
-      flash(`✅ Sold ${saleForm.quantity} × ${saleForm.product.name}`);
+      flash(`✅ ${t('soldMsg', saleForm.quantity, saleForm.product.name)}`);
       setSaleForm(null);
       const r = await api.get('/products');
       setAllProducts(r.data);
-    } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
+    } catch (err) { flash(`❌ ${err.response?.data?.message || t('saleFailed')}`); }
   };
 
   const goHome = () => { setView('home'); setSelectedCategory(null); setSelectedModel(null); setSaleForm(null); };
@@ -89,8 +91,8 @@ export default function AttendantView() {
           <p style={{ fontSize: 13, color: '#6b7280' }}>👋 {user.name}</p>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          {view !== 'home' && <button className="btn btn-secondary btn-sm" onClick={goHome}>🏠 Home</button>}
-          <button className="btn btn-danger btn-sm" onClick={logout}>Logout</button>
+          {view !== 'home' && <button className="btn btn-secondary btn-sm" onClick={goHome}>🏠 {t('home')}</button>}
+          <button className="btn btn-danger btn-sm" onClick={logout}>{t('logout')}</button>
         </div>
       </div>
 
@@ -98,7 +100,7 @@ export default function AttendantView() {
 
       {view === 'home' && (
         <>
-          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 14 }}>What are you selling?</h2>
+          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 14 }}>{t('whatSelling')}</h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 20 }}>
             {categories.map(cat => (
               <button key={cat._id} onClick={() => openCategory(cat)} className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 24, background: 'white', border: '1.5px solid #e5e7eb' }}>
@@ -108,16 +110,16 @@ export default function AttendantView() {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
-            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setView('stock')}>📦 View Stock</button>
-            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={fetchMine}>🧾 My Sales</button>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setView('stock')}>📦 {t('viewStock')}</button>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={fetchMine}>🧾 {t('mySales')}</button>
           </div>
         </>
       )}
 
       {view === 'model-pick' && (
         <>
-          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>{selectedCategory.name} — Select Phone Model</h2>
-          <input type="text" placeholder="Search model or name..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 12 }} />
+          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>{selectedCategory.name} — {t('selectPhoneModel')}</h2>
+          <input type="text" placeholder={t('searchModelPlaceholder')} value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 12 }} />
           <div className="card" style={{ maxHeight: 420, overflowY: 'auto', padding: 8 }}>
             {filteredModels.map(m => {
               const product = allProducts.find(p => p.compatibleModels?.some(cm => cm._id === m._id));
@@ -134,14 +136,14 @@ export default function AttendantView() {
                     <button
                       onClick={() => quickStockOut(product)}
                       disabled={!product || stock === 0}
-                      title="Sell 1"
+                      title={t('sellOne')}
                       style={{ width: 44, height: 44, fontSize: 24, borderRadius: 8, border: '1px solid #e5e7eb', background: '#fff', color: '#dc2626', fontWeight: 700, lineHeight: 1, cursor: (!product || stock === 0) ? 'not-allowed' : 'pointer', opacity: (!product || stock === 0) ? 0.4 : 1 }}
                     >−</button>
                   </div>
                 </div>
               );
             })}
-            {filteredModels.length === 0 && <p style={{ padding: 12, color: '#9ca3af', fontSize: 14 }}>No matching models</p>}
+            {filteredModels.length === 0 && <p style={{ padding: 12, color: '#9ca3af', fontSize: 14 }}>{t('noMatchingModels')}</p>}
           </div>
         </>
       )}
@@ -149,24 +151,24 @@ export default function AttendantView() {
       {view === 'products' && (
         <>
           <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>{selectedCategory.name}</h2>
-          {selectedModel && <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12 }}>For {selectedModel.phoneName} ({selectedModel.modelNumber})</p>}
+          {selectedModel && <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12 }}>{t('forModel')} {selectedModel.phoneName} ({selectedModel.modelNumber})</p>}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {productsForView.map(p => (
               <button key={p._id} onClick={() => setSaleForm({ product: p, quantity: 1 })} disabled={p.stock === 0} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', opacity: p.stock === 0 ? 0.5 : 1 }}>
                 <div>
                   <p style={{ fontWeight: 600, fontSize: 36 }}>{p.name}</p>
-                  <p style={{ fontSize: 20, color: '#9ca3af' }}>{p.stock} in stock</p>
+                  <p style={{ fontSize: 20, color: '#9ca3af' }}>{p.stock} {t('inStock')}</p>
                 </div>
               </button>
             ))}
-            {productsForView.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, textAlign: 'center', padding: 20 }}>No products found here yet.</p>}
+            {productsForView.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, textAlign: 'center', padding: 20 }}>{t('noProductsFound')}</p>}
           </div>
         </>
       )}
 
       {view === 'stock' && (
         <div className="card">
-          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Current Stock</h2>
+          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>{t('currentStock')}</h2>
           {allProducts.map(p => (
             <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #f3f4f6', fontSize: 14 }}>
               <span>{p.name}</span>
@@ -178,8 +180,8 @@ export default function AttendantView() {
 
       {view === 'history' && (
         <div className="card">
-          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>My Sales History</h2>
-          {mine.length === 0 ? <p style={{ color: '#9ca3af', fontSize: 14 }}>No recorded sales yet.</p> : mine.map(m => (
+          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>{t('mySalesHistory')}</h2>
+          {mine.length === 0 ? <p style={{ color: '#9ca3af', fontSize: 14 }}>{t('noSalesYet')}</p> : mine.map(m => (
             <div key={m._id} style={{ padding: '10px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ fontWeight: 500 }}>{m.productName}</span>
@@ -195,14 +197,14 @@ export default function AttendantView() {
       {saleForm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', zIndex: 200 }}>
           <div style={{ background: 'white', width: '100%', borderRadius: '20px 20px 0 0', padding: 24 }}>
-            <h3 style={{ fontWeight: 600, marginBottom: 16 }}>Confirm Sale</h3>
+            <h3 style={{ fontWeight: 600, marginBottom: 16 }}>{t('confirmSale')}</h3>
             <p style={{ fontSize: 15, marginBottom: 4 }}>{saleForm.product.name}</p>
-            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{saleForm.product.stock} in stock</p>
-            <label>Quantity</label>
+            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{saleForm.product.stock} {t('inStock')}</p>
+            <label>{t('quantity')}</label>
             <input type="number" min="1" max={saleForm.product.stock} value={saleForm.quantity} onChange={e => setSaleForm({ ...saleForm, quantity: Number(e.target.value) })} style={{ marginBottom: 16 }} />
             <div style={{ display: 'flex', gap: 10 }}>
-              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSaleForm(null)}>Cancel</button>
-              <button className="btn btn-primary" style={{ flex: 1 }} onClick={confirmSale}>✅ Confirm Sale</button>
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSaleForm(null)}>{t('cancel')}</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={confirmSale}>✅ {t('confirmSaleBtn')}</button>
             </div>
           </div>
         </div>
