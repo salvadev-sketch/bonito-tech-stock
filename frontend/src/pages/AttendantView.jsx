@@ -1,75 +1,148 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 
+const CATEGORY_ICONS = {
+  'Screen Protectors': '🛡️',
+  'Batteries': '🔋',
+  'Anti-Shock Cases': '📱',
+  'Phone Covers': '📲',
+};
+
 export default function AttendantView() {
-  const [tab, setTab] = useState('sell');
-  const [products, setProducts] = useState([]);
+  const { user, logout } = useAuth();
+  const [view, setView] = useState('home'); // home | model-pick | products | stock | history
+  const [categories, setCategories] = useState([]);
+  const [phoneModels, setPhoneModels] = useState([]);
+  const [allProducts, setAllProducts] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState(null);
+  const [selectedModel, setSelectedModel] = useState(null);
+  const [modelSearch, setModelSearch] = useState('');
   const [mine, setMine] = useState([]);
   const [msg, setMsg] = useState('');
-  const [form, setForm] = useState({ productId: '', quantity: 1, reason: 'SALE', note: '' });
-
-  const fetchAll = async () => {
-    const [p, m] = await Promise.all([api.get('/products'), api.get('/stock/movements/mine')]);
-    setProducts(p.data); setMine(m.data);
-  };
-  useEffect(() => { fetchAll(); }, []);
+  const [saleForm, setSaleForm] = useState(null); // { product, quantity }
 
   const flash = (text) => { setMsg(text); setTimeout(() => setMsg(''), 4000); };
 
-  const submit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    api.get('/categories').then(r => setCategories(r.data));
+    api.get('/phone-models').then(r => setPhoneModels(r.data));
+    api.get('/products').then(r => setAllProducts(r.data));
+  }, []);
+
+  const openCategory = (cat) => {
+    setSelectedCategory(cat);
+    setSelectedModel(null);
+    setView(cat.name === 'Anti-Shock Cases' ? 'model-pick' : 'products');
+  };
+
+  const openModel = (model) => {
+    setSelectedModel(model);
+    setView('products');
+  };
+
+  const productsForView = allProducts.filter(p => {
+    if (selectedCategory && p.category !== selectedCategory.name) return false;
+    if (selectedModel && !p.compatibleModels?.some(m => m._id === selectedModel._id)) return false;
+    return true;
+  });
+
+  const filteredModels = phoneModels.filter(m =>
+    m.phoneName.toLowerCase().includes(modelSearch.toLowerCase()) ||
+    m.modelNumber.toLowerCase().includes(modelSearch.toLowerCase())
+  );
+
+  const confirmSale = async () => {
+    if (!saleForm) return;
     try {
-      await api.post('/stock/out', form);
-      flash('✅ Recorded successfully');
-      setForm({ productId: '', quantity: 1, reason: 'SALE', note: '' });
-      fetchAll();
+      await api.post('/stock/out', { productId: saleForm.product._id, quantity: saleForm.quantity, reason: 'SALE' });
+      flash(`✅ Sold ${saleForm.quantity} × ${saleForm.product.name}`);
+      setSaleForm(null);
+      const r = await api.get('/products');
+      setAllProducts(r.data);
     } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
   };
 
-  return (
-    <div style={{ maxWidth: 480, margin: '0 auto', padding: '24px 16px' }}>
-      <h1 style={{ fontFamily: "'Poppins', sans-serif", fontSize: 22, color: '#2563eb', marginBottom: 16 }}>BONITO TECH — Shop</h1>
-      {msg && <div style={{ background: msg.startsWith('❌') ? '#fee2e2' : '#dcfce7', color: msg.startsWith('❌') ? '#991b1b' : '#166534', padding: '10px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>{msg}</div>}
+  const goHome = () => { setView('home'); setSelectedCategory(null); setSelectedModel(null); setSaleForm(null); };
 
-      <div className="tab-bar">
-        <button className={`tab-btn ${tab === 'sell' ? 'active' : ''}`} onClick={() => setTab('sell')}>Record Sale</button>
-        <button className={`tab-btn ${tab === 'stock' ? 'active' : ''}`} onClick={() => setTab('stock')}>Current Stock</button>
-        <button className={`tab-btn ${tab === 'history' ? 'active' : ''}`} onClick={() => setTab('history')}>My History</button>
+  const fetchMine = async () => {
+    const r = await api.get('/stock/movements/mine');
+    setMine(r.data);
+    setView('history');
+  };
+
+  return (
+    <div style={{ maxWidth: 480, margin: '0 auto', padding: '20px 16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
+        <div>
+          <p style={{ fontSize: 13, color: '#6b7280' }}>👋 {user.name}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {view !== 'home' && <button className="btn btn-secondary btn-sm" onClick={goHome}>🏠 Home</button>}
+          <button className="btn btn-danger btn-sm" onClick={logout}>Logout</button>
+        </div>
       </div>
 
-      {tab === 'sell' && (
-        <div className="card">
-          <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div>
-              <label>Product Sold</label>
-              <select value={form.productId} onChange={e => setForm({ ...form, productId: e.target.value })} required>
-                <option value="">Select product</option>
-                {products.map(p => <option key={p._id} value={p._id} disabled={p.stock === 0}>{p.name} ({p.stock} in stock)</option>)}
-              </select>
-            </div>
-            <div>
-              <label>Quantity Sold</label>
-              <input type="number" min="1" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required />
-            </div>
-            <div>
-              <label>Reason</label>
-              <select value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })}>
-                <option value="SALE">Sale</option>
-                <option value="DAMAGE">Damaged</option>
-              </select>
-            </div>
-            <div>
-              <label>Note (optional)</label>
-              <textarea value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} style={{ height: 60, resize: 'none' }} />
-            </div>
-            <button type="submit" className="btn btn-primary btn-lg">✅ Confirm</button>
-          </form>
-        </div>
+      {msg && <div style={{ background: msg.startsWith('❌') ? '#fee2e2' : '#dcfce7', color: msg.startsWith('❌') ? '#991b1b' : '#166534', padding: '10px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>{msg}</div>}
+
+      {view === 'home' && (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 14 }}>What are you selling?</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 20 }}>
+            {categories.map(cat => (
+              <button key={cat._id} onClick={() => openCategory(cat)} className="card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, padding: 24, background: 'white', border: '1.5px solid #e5e7eb' }}>
+                <span style={{ fontSize: 32 }}>{CATEGORY_ICONS[cat.name] || '📦'}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, textAlign: 'center' }}>{cat.name}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setView('stock')}>📦 View Stock</button>
+            <button className="btn btn-secondary" style={{ flex: 1 }} onClick={fetchMine}>🧾 My Sales</button>
+          </div>
+        </>
       )}
 
-      {tab === 'stock' && (
+      {view === 'model-pick' && (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>{selectedCategory.name} — Select Phone Model</h2>
+          <input type="text" placeholder="Search model or name..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 12 }} />
+          <div className="card" style={{ maxHeight: 420, overflowY: 'auto', padding: 8 }}>
+            {filteredModels.map(m => (
+              <button key={m._id} onClick={() => openModel(m)} style={{ width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: 8, background: 'none', display: 'flex', justifyContent: 'space-between', fontSize: 14 }}
+                onMouseDown={e => e.currentTarget.style.background = '#eff6ff'}>
+                <span>{m.phoneName}</span>
+                <span style={{ color: '#9ca3af', fontSize: 12 }}>{m.modelNumber}</span>
+              </button>
+            ))}
+            {filteredModels.length === 0 && <p style={{ padding: 12, color: '#9ca3af', fontSize: 14 }}>No matching models</p>}
+          </div>
+        </>
+      )}
+
+      {view === 'products' && (
+        <>
+          <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 4 }}>{selectedCategory.name}</h2>
+          {selectedModel && <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12 }}>For {selectedModel.phoneName} ({selectedModel.modelNumber})</p>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {productsForView.map(p => (
+              <button key={p._id} onClick={() => setSaleForm({ product: p, quantity: 1 })} disabled={p.stock === 0} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', opacity: p.stock === 0 ? 0.5 : 1 }}>
+                <div>
+                  <p style={{ fontWeight: 500, fontSize: 14 }}>{p.name}</p>
+                  <p style={{ fontSize: 12, color: '#9ca3af' }}>{p.stock} in stock</p>
+                </div>
+                <span style={{ fontWeight: 700, color: '#2563eb' }}>{p.salePrice.toLocaleString()} RWF</span>
+              </button>
+            ))}
+            {productsForView.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, textAlign: 'center', padding: 20 }}>No products found here yet.</p>}
+          </div>
+        </>
+      )}
+
+      {view === 'stock' && (
         <div className="card">
-          {products.map(p => (
+          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>Current Stock</h2>
+          {allProducts.map(p => (
             <div key={p._id} style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0', borderBottom: '1px solid #f3f4f6', fontSize: 14 }}>
               <span>{p.name}</span>
               <span style={{ fontWeight: 600, color: p.stock <= p.lowStockThreshold ? '#dc2626' : '#1f2937' }}>{p.stock}</span>
@@ -78,9 +151,10 @@ export default function AttendantView() {
         </div>
       )}
 
-      {tab === 'history' && (
+      {view === 'history' && (
         <div className="card">
-          {mine.length === 0 ? <p style={{ color: '#9ca3af', fontSize: 14 }}>No recorded activity yet.</p> : mine.map(m => (
+          <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 12 }}>My Sales History</h2>
+          {mine.length === 0 ? <p style={{ color: '#9ca3af', fontSize: 14 }}>No recorded sales yet.</p> : mine.map(m => (
             <div key={m._id} style={{ padding: '10px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span style={{ fontWeight: 500 }}>{m.productName}</span>
@@ -89,6 +163,23 @@ export default function AttendantView() {
               <div style={{ color: '#9ca3af', marginTop: 2 }}>{new Date(m.createdAt).toLocaleString()} · {m.reason}</div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Sale confirmation modal */}
+      {saleForm && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'flex-end', zIndex: 200 }}>
+          <div style={{ background: 'white', width: '100%', borderRadius: '20px 20px 0 0', padding: 24 }}>
+            <h3 style={{ fontWeight: 600, marginBottom: 16 }}>Confirm Sale</h3>
+            <p style={{ fontSize: 15, marginBottom: 4 }}>{saleForm.product.name}</p>
+            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{saleForm.product.salePrice.toLocaleString()} RWF each · {saleForm.product.stock} in stock</p>
+            <label>Quantity</label>
+            <input type="number" min="1" max={saleForm.product.stock} value={saleForm.quantity} onChange={e => setSaleForm({ ...saleForm, quantity: Number(e.target.value) })} style={{ marginBottom: 16 }} />
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => setSaleForm(null)}>Cancel</button>
+              <button className="btn btn-primary" style={{ flex: 1 }} onClick={confirmSale}>✅ Confirm Sale</button>
+            </div>
+          </div>
         </div>
       )}
     </div>

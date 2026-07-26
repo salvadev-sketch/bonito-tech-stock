@@ -1,28 +1,32 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 
 const TABS = ['overview', 'products', 'stock in', 'stock out', 'movements', 'audit', 'team'];
 
 export default function OwnerDashboard() {
+  const { user, logout } = useAuth();
   const [tab, setTab] = useState('overview');
   const [summary, setSummary] = useState({});
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [phoneModels, setPhoneModels] = useState([]);
   const [lowStock, setLowStock] = useState([]);
   const [movements, setMovements] = useState([]);
   const [users, setUsers] = useState([]);
   const [msg, setMsg] = useState('');
 
   const fetchAll = async () => {
-    const [s, p, c, ls, m, u] = await Promise.all([
+    const [s, p, c, pm, ls, m, u] = await Promise.all([
       api.get('/reports/summary'),
       api.get('/products'),
       api.get('/categories'),
+      api.get('/phone-models'),
       api.get('/products/alerts/low-stock'),
       api.get('/stock/movements'),
       api.get('/auth/users'),
     ]);
-    setSummary(s.data); setProducts(p.data); setCategories(c.data);
+    setSummary(s.data); setProducts(p.data); setCategories(c.data); setPhoneModels(pm.data);
     setLowStock(ls.data); setMovements(m.data); setUsers(u.data);
   };
 
@@ -32,7 +36,13 @@ export default function OwnerDashboard() {
 
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px' }}>
-      <h1 style={{ fontFamily: "'Poppins', sans-serif", fontSize: 26, color: '#2563eb', marginBottom: 20 }}>Owner Dashboard</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
+        <h1 style={{ fontFamily: "'Poppins', sans-serif", fontSize: 26, color: '#2563eb' }}>Owner Dashboard</h1>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: 14, color: '#6b7280' }}>👋 {user.name}</span>
+          <button className="btn btn-danger btn-sm" onClick={logout}>Logout</button>
+        </div>
+      </div>
       {msg && <div style={{ background: msg.startsWith('❌') ? '#fee2e2' : '#dcfce7', color: msg.startsWith('❌') ? '#991b1b' : '#166534', padding: '10px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>{msg}</div>}
 
       <div className="tab-bar">
@@ -42,7 +52,7 @@ export default function OwnerDashboard() {
       </div>
 
       {tab === 'overview' && <Overview summary={summary} lowStock={lowStock} />}
-      {tab === 'products' && <Products products={products} categories={categories} refresh={fetchAll} flash={flash} />}
+      {tab === 'products' && <Products products={products} categories={categories} phoneModels={phoneModels} refresh={fetchAll} flash={flash} />}
       {tab === 'stock in' && <StockIn products={products} refresh={fetchAll} flash={flash} />}
       {tab === 'stock out' && <StockOut products={products} refresh={fetchAll} flash={flash} />}
       {tab === 'movements' && <Movements movements={movements} />}
@@ -79,12 +89,15 @@ function Overview({ summary, lowStock }) {
   );
 }
 
-function Products({ products, categories, refresh, flash }) {
-  const empty = { name: '', sku: '', category: '', costPrice: '', salePrice: '', stock: 0, lowStockThreshold: 5 };
+function Products({ products, categories, phoneModels, refresh, flash }) {
+  const empty = { name: '', sku: '', category: '', costPrice: '', salePrice: '', stock: 0, lowStockThreshold: 5, compatibleModels: [] };
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState(null);
   const [newCat, setNewCat] = useState('');
   const [showCatForm, setShowCatForm] = useState(false);
+  const [modelSearch, setModelSearch] = useState('');
+
+  const isAntiShock = form.category === 'Anti-Shock Cases';
 
   const submit = async (e) => {
     e.preventDefault();
@@ -97,7 +110,20 @@ function Products({ products, categories, refresh, flash }) {
     } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
   };
 
-  const edit = (p) => { setForm({ name: p.name, sku: p.sku || '', category: p.category, costPrice: p.costPrice, salePrice: p.salePrice, stock: p.stock, lowStockThreshold: p.lowStockThreshold }); setEditingId(p._id); };
+  const edit = (p) => { setForm({ name: p.name, sku: p.sku || '', category: p.category, costPrice: p.costPrice, salePrice: p.salePrice, stock: p.stock, lowStockThreshold: p.lowStockThreshold, compatibleModels: (p.compatibleModels || []).map(m => m._id) }); setEditingId(p._id); };
+
+  const toggleModel = (id) => {
+    setForm(prev => ({
+      ...prev,
+      compatibleModels: prev.compatibleModels.includes(id)
+        ? prev.compatibleModels.filter(m => m !== id)
+        : [...prev.compatibleModels, id],
+    }));
+  };
+
+  const filteredModels = phoneModels.filter(m =>
+    m.phoneName.toLowerCase().includes(modelSearch.toLowerCase()) || m.modelNumber.toLowerCase().includes(modelSearch.toLowerCase())
+  );
 
   const remove = async (id) => {
     if (!confirm('Remove this product?')) return;
@@ -145,6 +171,20 @@ function Products({ products, categories, refresh, flash }) {
               </div>
             )}
           </div>
+          {isAntiShock && (
+            <div>
+              <label>Compatible Phone Models ({form.compatibleModels.length} selected)</label>
+              <input type="text" placeholder="Search model..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 8 }} />
+              <div style={{ maxHeight: 180, overflowY: 'auto', border: '1.5px solid #e5e7eb', borderRadius: 8, padding: 8 }}>
+                {filteredModels.map(m => (
+                  <label key={m._id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', fontSize: 13, fontWeight: 400 }}>
+                    <input type="checkbox" checked={form.compatibleModels.includes(m._id)} onChange={() => toggleModel(m._id)} style={{ width: 'auto' }} />
+                    {m.phoneName} <span style={{ color: '#9ca3af' }}>({m.modelNumber})</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label>Cost Price</label><input type="number" value={form.costPrice} onChange={e => setForm({ ...form, costPrice: e.target.value })} required /></div>
             <div><label>Sale Price</label><input type="number" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} required /></div>

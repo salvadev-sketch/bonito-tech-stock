@@ -8,6 +8,7 @@ const productSchema = new mongoose.Schema({
   salePrice: { type: Number, required: true, default: 0 },
   stock: { type: Number, required: true, default: 0 },
   lowStockThreshold: { type: Number, default: 5 },
+  compatibleModels: [{ type: mongoose.Schema.Types.ObjectId, ref: 'PhoneModel' }],
   isActive: { type: Boolean, default: true },
 }, { timestamps: true });
 
