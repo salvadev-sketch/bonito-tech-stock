@@ -99,8 +99,9 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
   const submit = async (e) => {
     e.preventDefault();
     try {
-      if (editingId) await api.put(`/products/${editingId}`, form);
-      else await api.post('/products', form);
+      const payload = { ...form, compatibleModels: form.category === 'Batteries' ? [] : form.compatibleModels };
+      if (editingId) await api.put(`/products/${editingId}`, payload);
+      else await api.post('/products', payload);
       setForm(empty); setEditingId(null);
       flash(`✅ Product ${editingId ? 'updated' : 'added'}`);
       refresh();
@@ -165,7 +166,7 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
           <div>
             <label>Category</label>
             <div style={{ display: 'flex', gap: 8 }}>
-              <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} required style={{ flex: 1 }}>
+              <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value, compatibleModels: e.target.value === 'Batteries' ? [] : form.compatibleModels })} required style={{ flex: 1 }}>
                 <option value="">Select category</option>
                 {categories.map(c => <option key={c._id} value={c.name}>{c.name}</option>)}
               </select>
@@ -187,6 +188,7 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
               ))}
             </div>
           </div>
+          {form.category !== 'Batteries' && (
           <div>
               <label>Compatible Phone Models ({form.compatibleModels.length} selected)</label>
               <input type="text" placeholder="Search model..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 8 }} />
@@ -198,7 +200,8 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
                   </label>
                 ))}
               </div>
-            </div>
+          </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label>Initial Stock</label><input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} disabled={!!editingId} /></div>
             <div><label>Low Stock Alert At</label><input type="number" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} /></div>
