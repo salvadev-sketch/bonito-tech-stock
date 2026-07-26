@@ -87,7 +87,7 @@ function Overview({ summary, lowStock }) {
 }
 
 function Products({ products, categories, phoneModels, refresh, flash }) {
-  const empty = { name: '', sku: '', category: '', costPrice: '', salePrice: '', stock: 0, lowStockThreshold: 5, compatibleModels: [] };
+  const empty = { name: '', sku: '', category: '', stock: 0, lowStockThreshold: 5, compatibleModels: [] };
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState(null);
   const [newCat, setNewCat] = useState('');
@@ -107,7 +107,7 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
     } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
   };
 
-  const edit = (p) => { setForm({ name: p.name, sku: p.sku || '', category: p.category, costPrice: p.costPrice, salePrice: p.salePrice, stock: p.stock, lowStockThreshold: p.lowStockThreshold, compatibleModels: (p.compatibleModels || []).map(m => m._id) }); setEditingId(p._id); };
+  const edit = (p) => { setForm({ name: p.name, sku: p.sku || '', category: p.category, stock: p.stock, lowStockThreshold: p.lowStockThreshold, compatibleModels: (p.compatibleModels || []).map(m => m._id) }); setEditingId(p._id); };
 
   const toggleModel = (id) => {
     setForm(prev => ({
@@ -200,10 +200,6 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
               </div>
             </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <div><label>Cost Price</label><input type="number" value={form.costPrice} onChange={e => setForm({ ...form, costPrice: e.target.value })} required /></div>
-            <div><label>Sale Price</label><input type="number" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} required /></div>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label>Initial Stock</label><input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} disabled={!!editingId} /></div>
             <div><label>Low Stock Alert At</label><input type="number" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} /></div>
           </div>
@@ -218,15 +214,13 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
       <div className="card table-wrap">
         <h3 style={{ fontWeight: 600, marginBottom: 12 }}>Products ({products.length})</h3>
         <table>
-          <thead><tr><th>Name</th><th>Category</th><th>Stock</th><th>Cost</th><th>Sale</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Category</th><th>Stock</th><th></th></tr></thead>
           <tbody>
             {products.map(p => (
               <tr key={p._id}>
                 <td>{p.name}</td>
                 <td>{p.category}</td>
                 <td style={{ color: p.stock <= p.lowStockThreshold ? '#dc2626' : 'inherit', fontWeight: p.stock <= p.lowStockThreshold ? 600 : 400 }}>{p.stock}</td>
-                <td>{p.costPrice.toLocaleString()}</td>
-                <td>{p.salePrice.toLocaleString()}</td>
                 <td style={{ display: 'flex', gap: 6 }}>
                   <button className="btn btn-secondary btn-sm" onClick={() => edit(p)}>Edit</button>
                   <button className="btn btn-danger btn-sm" onClick={() => remove(p._id)}>✕</button>
@@ -241,14 +235,13 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
 }
 
 function StockIn({ products, refresh, flash }) {
-  const [form, setForm] = useState({ productId: '', quantity: 1, unitCost: '', reason: 'PURCHASE', note: '' });
+  const [form, setForm] = useState({ productId: '', quantity: 1, reason: 'PURCHASE', note: '' });
   const submit = async (e) => {
     e.preventDefault();
     try {
-      const payload = { ...form, unitCost: form.unitCost || undefined };
-      await api.post('/stock/in', payload);
+      await api.post('/stock/in', form);
       flash('✅ Stock in recorded');
-      setForm({ productId: '', quantity: 1, unitCost: '', reason: 'PURCHASE', note: '' });
+      setForm({ productId: '', quantity: 1, reason: 'PURCHASE', note: '' });
       refresh();
     } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
   };
@@ -264,7 +257,6 @@ function StockIn({ products, refresh, flash }) {
           </select>
         </div>
         <div><label>Quantity Received</label><input type="number" min="1" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required /></div>
-        <div><label>Unit Cost (optional — updates product cost price)</label><input type="number" value={form.unitCost} onChange={e => setForm({ ...form, unitCost: e.target.value })} /></div>
         <div>
           <label>Reason</label>
           <select value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })}>

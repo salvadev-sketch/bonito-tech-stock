@@ -157,7 +157,6 @@ export default function AttendantView() {
                   <p style={{ fontWeight: 500, fontSize: 14 }}>{p.name}</p>
                   <p style={{ fontSize: 12, color: '#9ca3af' }}>{p.stock} in stock</p>
                 </div>
-                <span style={{ fontWeight: 700, color: '#2563eb' }}>{p.salePrice.toLocaleString()} RWF</span>
               </button>
             ))}
             {productsForView.length === 0 && <p style={{ color: '#9ca3af', fontSize: 14, textAlign: 'center', padding: 20 }}>No products found here yet.</p>}
@@ -198,7 +197,7 @@ export default function AttendantView() {
           <div style={{ background: 'white', width: '100%', borderRadius: '20px 20px 0 0', padding: 24 }}>
             <h3 style={{ fontWeight: 600, marginBottom: 16 }}>Confirm Sale</h3>
             <p style={{ fontSize: 15, marginBottom: 4 }}>{saleForm.product.name}</p>
-            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{saleForm.product.salePrice.toLocaleString()} RWF each · {saleForm.product.stock} in stock</p>
+            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 16 }}>{saleForm.product.stock} in stock</p>
             <label>Quantity</label>
             <input type="number" min="1" max={saleForm.product.stock} value={saleForm.quantity} onChange={e => setSaleForm({ ...saleForm, quantity: Number(e.target.value) })} style={{ marginBottom: 16 }} />
             <div style={{ display: 'flex', gap: 10 }}>
