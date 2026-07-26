@@ -154,8 +154,8 @@ export default function AttendantView() {
             {productsForView.map(p => (
               <button key={p._id} onClick={() => setSaleForm({ product: p, quantity: 1 })} disabled={p.stock === 0} className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left', opacity: p.stock === 0 ? 0.5 : 1 }}>
                 <div>
-                  <p style={{ fontWeight: 500, fontSize: 14 }}>{p.name}</p>
-                  <p style={{ fontSize: 12, color: '#9ca3af' }}>{p.stock} in stock</p>
+                  <p style={{ fontWeight: 600, fontSize: 36 }}>{p.name}</p>
+                  <p style={{ fontSize: 20, color: '#9ca3af' }}>{p.stock} in stock</p>
                 </div>
               </button>
             ))}
