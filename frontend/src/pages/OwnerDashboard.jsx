@@ -94,7 +94,7 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
   const [showCatForm, setShowCatForm] = useState(false);
   const [modelSearch, setModelSearch] = useState('');
 
-  const isAntiShock = form.category === 'Anti-Shock Cases';
+
 
   const submit = async (e) => {
     e.preventDefault();
@@ -127,6 +127,16 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
     await api.delete(`/products/${id}`);
     flash('✅ Product removed');
     refresh();
+  };
+
+  const removeCategory = async (cat) => {
+    if (!confirm(`Delete category "${cat.name}"? Products already in this category will keep their tag but won't appear under any tab until reassigned.`)) return;
+    try {
+      await api.delete(`/categories/${cat._id}`);
+      if (form.category === cat.name) setForm(f => ({ ...f, category: '' }));
+      flash('✅ Category deleted');
+      refresh();
+    } catch (err) { flash(`❌ ${err.response?.data?.message || 'Failed'}`); }
   };
 
   const addCategory = async () => {
@@ -167,9 +177,17 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
                 <button type="button" className="btn btn-primary btn-sm" onClick={addCategory}>Add</button>
               </div>
             )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+              {categories.map(c => (
+                <span key={c._id} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, background: '#f3f4f6', borderRadius: 6, padding: '3px 6px 3px 10px' }}>
+                  {c.name}
+                  <button type="button" onClick={() => removeCategory(c)} title={`Delete ${c.name}`}
+                    style={{ background: 'none', border: 'none', color: '#dc2626', fontWeight: 700, cursor: 'pointer', padding: '0 2px' }}>×</button>
+                </span>
+              ))}
+            </div>
           </div>
-          {isAntiShock && (
-            <div>
+          <div>
               <label>Compatible Phone Models ({form.compatibleModels.length} selected)</label>
               <input type="text" placeholder="Search model..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 8 }} />
               <div style={{ maxHeight: 180, overflowY: 'auto', border: '1.5px solid #e5e7eb', borderRadius: 8, padding: 8 }}>
@@ -181,7 +199,6 @@ function Products({ products, categories, phoneModels, refresh, flash }) {
                 ))}
               </div>
             </div>
-          )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label>Cost Price</label><input type="number" value={form.costPrice} onChange={e => setForm({ ...form, costPrice: e.target.value })} required /></div>
             <div><label>Sale Price</label><input type="number" value={form.salePrice} onChange={e => setForm({ ...form, salePrice: e.target.value })} required /></div>

@@ -3,7 +3,7 @@ const Category = require('../models/Category');
 const auth = require('./middleware');
 const router = express.Router();
 
-const DEFAULTS = ['Screen Protectors', 'Batteries', 'Anti-Shock Cases', 'Phone Covers'];
+const DEFAULTS = ['Screen Protectors', 'Batteries', 'Phone Covers'];
 
 async function ensureDefaults() {
   const count = await Category.countDocuments();

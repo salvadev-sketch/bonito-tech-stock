@@ -33,7 +33,7 @@ export default function AttendantView() {
   const openCategory = (cat) => {
     setSelectedCategory(cat);
     setSelectedModel(null);
-    setView(cat.name === 'Anti-Shock Cases' ? 'model-pick' : 'products');
+    setView('model-pick');
   };
 
   const openModel = (model) => {
