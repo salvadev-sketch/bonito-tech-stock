@@ -67,12 +67,9 @@ function Overview({ summary, lowStock }) {
     <div>
       <div className="stat-grid" style={{ marginBottom: 24 }}>
         <div className="stat-card"><div className="value">{summary.totalProducts ?? '-'}</div><div className="label">Products</div></div>
-        <div className="stat-card"><div className="value">{(summary.totalCostValue ?? 0).toLocaleString()} RWF</div><div className="label">Inventory Cost Value</div></div>
-        <div className="stat-card"><div className="value">{(summary.totalRetailValue ?? 0).toLocaleString()} RWF</div><div className="label">Inventory Retail Value</div></div>
         <div className="stat-card"><div className="value" style={{ color: '#dc2626' }}>{summary.lowStockCount ?? 0}</div><div className="label">Low Stock Items</div></div>
         <div className="stat-card"><div className="value" style={{ color: '#16a34a' }}>+{summary.todayIn ?? 0}</div><div className="label">Stock In Today</div></div>
         <div className="stat-card"><div className="value" style={{ color: '#dc2626' }}>-{summary.todayOut ?? 0}</div><div className="label">Stock Out Today</div></div>
-        <div className="stat-card"><div className="value">{(summary.todaySalesRevenue ?? 0).toLocaleString()} RWF</div><div className="label">Today's Sales Revenue</div></div>
       </div>
       {lowStock.length > 0 && (
         <div className="card" style={{ borderLeft: '4px solid #f59e0b', background: '#fffbeb' }}>
