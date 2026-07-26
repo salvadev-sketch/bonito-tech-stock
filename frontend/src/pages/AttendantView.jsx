@@ -52,6 +52,17 @@ export default function AttendantView() {
     m.modelNumber.toLowerCase().includes(modelSearch.toLowerCase())
   );
 
+  const quickStockOut = async (product) => {
+    if (!product) return;
+    try {
+      await api.post('/stock/out', { productId: product._id, quantity: 1, reason: 'SALE' });
+      setAllProducts(prev => prev.map(p => p._id === product._id ? { ...p, stock: p.stock - 1 } : p));
+      flash(`✅ Sold 1 × ${product.name}`);
+    } catch (err) {
+      flash(`❌ ${err.response?.data?.message || 'Stock out failed'}`);
+    }
+  };
+
   const confirmSale = async () => {
     if (!saleForm) return;
     try {
@@ -108,13 +119,28 @@ export default function AttendantView() {
           <h2 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>{selectedCategory.name} — Select Phone Model</h2>
           <input type="text" placeholder="Search model or name..." value={modelSearch} onChange={e => setModelSearch(e.target.value)} style={{ marginBottom: 12 }} />
           <div className="card" style={{ maxHeight: 420, overflowY: 'auto', padding: 8 }}>
-            {filteredModels.map(m => (
-              <button key={m._id} onClick={() => openModel(m)} style={{ width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: 8, background: 'none', display: 'flex', justifyContent: 'space-between', fontSize: 14 }}
-                onMouseDown={e => e.currentTarget.style.background = '#eff6ff'}>
-                <span>{m.phoneName}</span>
-                <span style={{ color: '#9ca3af', fontSize: 12 }}>{m.modelNumber}</span>
-              </button>
-            ))}
+            {filteredModels.map(m => {
+              const product = allProducts.find(p => p.compatibleModels?.some(cm => cm._id === m._id));
+              const stock = product ? product.stock : 0;
+              return (
+                <div key={m._id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 4px 4px 12px', borderRadius: 8 }}>
+                  <button onClick={() => openModel(m)} style={{ flex: 1, textAlign: 'left', padding: '6px 0', background: 'none', display: 'flex', alignItems: 'baseline', gap: 6, fontSize: 14 }}
+                    onMouseDown={e => e.currentTarget.parentElement.style.background = '#eff6ff'}>
+                    <span>{m.phoneName}</span>
+                    <span style={{ color: '#9ca3af', fontSize: 12 }}>({m.modelNumber})</span>
+                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 600, minWidth: 18, textAlign: 'right', color: stock === 0 ? '#dc2626' : '#1f2937' }}>{stock}</span>
+                    <button
+                      onClick={() => quickStockOut(product)}
+                      disabled={!product || stock === 0}
+                      title="Sell 1"
+                      style={{ width: 26, height: 26, borderRadius: 6, border: '1px solid #e5e7eb', background: '#fff', color: '#dc2626', fontWeight: 700, lineHeight: 1, cursor: (!product || stock === 0) ? 'not-allowed' : 'pointer', opacity: (!product || stock === 0) ? 0.4 : 1 }}
+                    >−</button>
+                  </div>
+                </div>
+              );
+            })}
             {filteredModels.length === 0 && <p style={{ padding: 12, color: '#9ca3af', fontSize: 14 }}>No matching models</p>}
           </div>
         </>
