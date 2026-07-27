@@ -2,11 +2,36 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import api from '../utils/api';
 
+const C = {
+  bg: '#0D1B2A', surface: '#1E2D3D', surfaceHover: '#243547',
+  accent: '#F5A623', accentDim: 'rgba(245,166,35,0.15)',
+  red: '#C0392B', redDim: 'rgba(192,57,43,0.15)',
+  text: '#F8F9FA', textMuted: '#8A9BB0',
+  border: 'rgba(255,255,255,0.07)',
+};
+
 const TABS = ['overview', 'products', 'stock in', 'stock out', 'movements', 'audit', 'team'];
+const TAB_LABELS = { overview: 'Overview', products: 'Products', 'stock in': 'Stock In', 'stock out': 'Stock Out', movements: 'Movements', audit: 'Audit', team: 'Team' };
+const TAB_ICONS = { overview: '⬡', products: '▦', 'stock in': '⬇', 'stock out': '⬆', movements: '⟲', audit: '◧', team: '◎' };
+
+const RESPONSIVE_CSS = `
+  .bts-app { overflow-x: hidden; }
+  .bts-hamburger { display: none; }
+  .bts-backdrop { display: none; }
+  @media (max-width: 880px) {
+    .bts-sidebar { transform: translateX(-100%); transition: transform 0.25s ease; box-shadow: 2px 0 24px rgba(0,0,0,0.4); }
+    .bts-sidebar.bts-sidebar-open { transform: translateX(0); }
+    .bts-main { margin-left: 0 !important; }
+    .bts-hamburger { display: flex; }
+    .bts-backdrop.bts-backdrop-open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; }
+    .bts-content { padding: 14px 12px !important; }
+  }
+`;
 
 export default function OwnerDashboard() {
   const { user, logout } = useAuth();
   const [tab, setTab] = useState('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [summary, setSummary] = useState({});
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -35,29 +60,75 @@ export default function OwnerDashboard() {
   const flash = (text) => { setMsg(text); setTimeout(() => setMsg(''), 4000); };
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '28px 20px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <h1 style={{ fontFamily: "'Poppins', sans-serif", fontSize: 26, color: '#2563eb' }}>Owner Dashboard</h1>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 14, color: '#6b7280' }}>👋 {user.name}</span>
-          <button className="btn btn-danger btn-sm" onClick={logout}>Logout</button>
+    <div className="bts-app" style={{ fontFamily: "'Inter','Segoe UI',system-ui,sans-serif", background: 'var(--gray-50)', minHeight: '100vh', display: 'flex', fontSize: '14px' }}>
+      <style>{RESPONSIVE_CSS}</style>
+
+      <div className={`bts-backdrop ${sidebarOpen ? 'bts-backdrop-open' : ''}`} onClick={() => setSidebarOpen(false)} />
+
+      <aside className={`bts-sidebar ${sidebarOpen ? 'bts-sidebar-open' : ''}`} style={{ width: '220px', flexShrink: 0, background: C.surface, borderRight: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', position: 'fixed', top: 0, left: 0, height: '100vh', zIndex: 100 }}>
+        <div style={{ padding: '24px 20px 20px', borderBottom: `1px solid ${C.border}` }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+            <div style={{ width: '36px', height: '36px', background: C.accent, borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', color: C.bg, fontWeight: '900', flexShrink: 0 }}>B</div>
+            <div style={{ fontSize: '15px', fontWeight: '800', color: C.text, lineHeight: 1.2, letterSpacing: '0.04em' }}>BONITO TECH</div>
+          </div>
+          <div style={{ fontSize: '10px', color: C.textMuted, letterSpacing: '0.08em', textTransform: 'uppercase', paddingLeft: '46px' }}>Stock Tracker</div>
         </div>
-      </div>
-      {msg && <div style={{ background: msg.startsWith('❌') ? '#fee2e2' : '#dcfce7', color: msg.startsWith('❌') ? '#991b1b' : '#166534', padding: '10px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>{msg}</div>}
 
-      <div className="tab-bar">
-        {TABS.map(t => (
-          <button key={t} className={`tab-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)} style={{ textTransform: 'capitalize' }}>{t}</button>
-        ))}
-      </div>
+        <nav style={{ flex: 1, padding: '16px 12px', overflowY: 'auto' }}>
+          <div style={{ fontSize: '10px', color: C.textMuted, letterSpacing: '0.12em', textTransform: 'uppercase', padding: '0 8px', marginBottom: '8px' }}>Menu</div>
+          {TABS.map(t => (
+            <div
+              key={t}
+              onClick={() => { setTab(t); setSidebarOpen(false); }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 12px', borderRadius: '8px',
+                cursor: 'pointer', marginBottom: '2px',
+                background: tab === t ? C.accentDim : 'transparent',
+                borderLeft: tab === t ? `3px solid ${C.accent}` : '3px solid transparent',
+                color: tab === t ? C.accent : C.textMuted,
+                fontWeight: tab === t ? '600' : '400', fontSize: '13.5px', transition: 'all 0.15s', userSelect: 'none',
+              }}
+            >
+              <span style={{ fontSize: '16px', width: '18px', textAlign: 'center', flexShrink: 0 }}>{TAB_ICONS[t]}</span>
+              {TAB_LABELS[t]}
+            </div>
+          ))}
+        </nav>
 
-      {tab === 'overview' && <Overview summary={summary} lowStock={lowStock} />}
-      {tab === 'products' && <Products products={products} categories={categories} phoneModels={phoneModels} refresh={fetchAll} flash={flash} />}
-      {tab === 'stock in' && <StockIn products={products} refresh={fetchAll} flash={flash} />}
-      {tab === 'stock out' && <StockOut products={products} refresh={fetchAll} flash={flash} />}
-      {tab === 'movements' && <Movements movements={movements} />}
-      {tab === 'audit' && <Audit products={products} refresh={fetchAll} flash={flash} />}
-      {tab === 'team' && <Team users={users} refresh={fetchAll} flash={flash} />}
+        <div style={{ padding: '16px 12px', borderTop: `1px solid ${C.border}` }}>
+          <div onClick={logout} title="Click to logout" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', background: C.accentDim, borderRadius: '10px', cursor: 'pointer' }}>
+            <div style={{ width: '32px', height: '32px', borderRadius: '50%', background: C.accent, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: '800', color: C.bg, flexShrink: 0 }}>
+              {user?.name?.slice(0, 2).toUpperCase() || 'OW'}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: '12px', fontWeight: '700', color: C.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{user?.name || 'Owner'}</div>
+              <div style={{ fontSize: '10px', color: C.textMuted }}>Click to logout</div>
+            </div>
+            <span style={{ color: C.textMuted, fontSize: '12px' }}>⏻</span>
+          </div>
+        </div>
+      </aside>
+
+      <main className="bts-main" style={{ marginLeft: '220px', flex: 1, display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+        <div style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: '0 28px', height: '60px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 50 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div className="bts-hamburger" onClick={() => setSidebarOpen(true)} style={{ alignItems: 'center', justifyContent: 'center', width: '32px', height: '32px', borderRadius: '8px', cursor: 'pointer', fontSize: '18px', color: C.text }}>☰</div>
+            <div style={{ fontSize: '17px', fontWeight: '700', color: C.text, textTransform: 'capitalize' }}>{TAB_LABELS[tab]}</div>
+          </div>
+        </div>
+
+        <div className="bts-content" style={{ padding: '24px 28px', flex: 1, background: 'var(--gray-50)' }}>
+          {msg && <div style={{ background: msg.startsWith('❌') ? C.redDim : 'rgba(74,155,127,0.15)', color: msg.startsWith('❌') ? '#E57373' : '#4A9B7F', padding: '10px 16px', borderRadius: 8, marginBottom: 16, fontSize: 14 }}>{msg}</div>}
+
+          {tab === 'overview' && <Overview summary={summary} lowStock={lowStock} />}
+          {tab === 'products' && <Products products={products} categories={categories} phoneModels={phoneModels} refresh={fetchAll} flash={flash} />}
+          {tab === 'stock in' && <StockIn products={products} refresh={fetchAll} flash={flash} />}
+          {tab === 'stock out' && <StockOut products={products} refresh={fetchAll} flash={flash} />}
+          {tab === 'movements' && <Movements movements={movements} />}
+          {tab === 'audit' && <Audit products={products} refresh={fetchAll} flash={flash} />}
+          {tab === 'team' && <Team users={users} refresh={fetchAll} flash={flash} />}
+        </div>
+      </main>
     </div>
   );
 }
