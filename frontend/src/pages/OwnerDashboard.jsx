@@ -26,6 +26,10 @@ const RESPONSIVE_CSS = `
     .bts-backdrop.bts-backdrop-open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 90; }
     .bts-content { padding: 14px 12px !important; }
   }
+  @media (max-width: 700px) {
+    .bts-twocol { grid-template-columns: 1fr !important; }
+    .bts-formrow { grid-template-columns: 1fr !important; }
+  }
 `;
 
 export default function OwnerDashboard() {
@@ -203,7 +207,7 @@ function Products({ products, categories, refresh, flash }) {
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 20 }}>
+    <div className="bts-twocol" style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 20 }}>
       <div className="card">
         <h3 style={{ fontWeight: 600, marginBottom: 16 }}>{editingId ? 'Edit Product' : 'Add Product'}</h3>
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -240,7 +244,7 @@ function Products({ products, categories, refresh, flash }) {
               ))}
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div className="bts-formrow" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
             <div><label>Initial Stock</label><input type="number" value={form.stock} onChange={e => setForm({ ...form, stock: e.target.value })} disabled={!!editingId} /></div>
             <div><label>Low Stock Alert At</label><input type="number" value={form.lowStockThreshold} onChange={e => setForm({ ...form, lowStockThreshold: e.target.value })} /></div>
           </div>
@@ -454,7 +458,7 @@ function Team({ users, refresh, flash }) {
     refresh();
   };
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 20 }}>
+    <div className="bts-twocol" style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr', gap: 20 }}>
       <div className="card">
         <h3 style={{ fontWeight: 600, marginBottom: 16 }}>Add Team Member</h3>
         <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
