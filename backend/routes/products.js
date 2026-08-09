@@ -3,13 +3,12 @@ const Product = require('../models/Product');
 const auth = require('./middleware');
 const router = express.Router();
 
-// List all active products (owner or attendant) — supports ?category= and ?model= filters
+// List all active products (owner or attendant) — supports ?category= filter
 router.get('/', auth(), async (req, res) => {
-  const { category, model } = req.query;
+  const { category } = req.query;
   const filter = { isActive: true };
   if (category) filter.category = category;
-  if (model) filter.compatibleModels = model;
-  const products = await Product.find(filter).populate('compatibleModels', 'modelNumber phoneName').sort('name');
+  const products = await Product.find(filter).sort('name');
   res.json(products);
 });
 
